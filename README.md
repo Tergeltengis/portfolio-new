@@ -6,7 +6,7 @@ English at `/`, Mongolian at `/mn/`.
 
 ## Run it
 
-Needs Node 22.23.4 or newer.
+Uses Node 26, set under `engines` in `package.json`, which Vercel reads too. Node 24 also works, with a warning from npm.
 
 ```sh
 npm install
