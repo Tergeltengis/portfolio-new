@@ -16,7 +16,7 @@ npm run check             # types, including .astro files
 npm run check:sculptures  # size, triangle and draw-call limits, fleet berths, 3D letters
 ```
 
-`dist/` is plain static files, so any static host works. On Vercel, import the repository and keep the defaults.
+`dist/` is plain static files, so any static host works. On Vercel, `vercel.json` sets the framework, build command and output folder, whatever the project settings say.
 
 ## How it is put together
 
