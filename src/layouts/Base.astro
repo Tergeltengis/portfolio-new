@@ -1,0 +1,42 @@
+---
+// Chosen for coverage as much as looks: most condensed faces lack the Mongolian letters Ө and Ү.
+import '@fontsource/fira-sans-extra-condensed/700.css';
+import '@fontsource/fira-sans-extra-condensed/800.css';
+import '@fontsource-variable/geologica/wght.css';
+import '../styles/global.css';
+import type { Copy } from '../content/copy.ts';
+import type { Locale } from '../content/projects.ts';
+
+interface Props { locale: Locale; t: Copy; missing?: boolean }
+const { locale, t, missing = false } = Astro.props;
+const here = new URL(Astro.url.pathname, Astro.site).href;
+const url = (path: string) => new URL(path, Astro.site).href;
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    {missing ? <meta name="robots" content="noindex" /> : (
+      <link rel="canonical" href={here} />
+      <link rel="alternate" hreflang="en" href={url('/')} />
+      <link rel="alternate" hreflang="mn" href={url('/mn/')} />
+      <link rel="alternate" hreflang="x-default" href={url('/')} />
+    )}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#1d2b57" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:url" content={here} />
+    <meta property="og:locale" content={locale === 'mn' ? 'mn_MN' : 'en_US'} />
+    <meta property="og:image" content={url('/og.jpg')} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.name.upper} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body data-tone="night"><slot /></body>
+</html>

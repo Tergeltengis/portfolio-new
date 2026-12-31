@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+import Mark from './Mark.astro';
+import { copy, social } from '../content/copy.ts';
+import { type Locale, type Project, projects } from '../content/projects.ts';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const t = copy[locale];
+const all: readonly Project[] = projects;
+const featured = all.filter((p) => p.featured);
+const fleet = all.filter((p) => !p.featured);
+const fleetStop = featured.length + 1;
+---
+<Base locale={locale} t={t}>
+  <a class="skip" href="#work">{t.nav.skip}</a>
+  <canvas id="sea" data-name={t.name.upper} aria-hidden="true"></canvas>
+
+  <header class="bar">
+    <a class="home" href="#top" aria-label={t.name.full}><Mark /></a>
+    <nav aria-label={t.nav.label}>
+      <a href="#work">{t.nav.work}</a>
+      <a href="#about">{t.nav.about}</a>
+      <a href="#contact">{t.nav.contact}</a>
+      <a class="locale" href={t.otherLocale.href} hreflang={t.otherLocale.lang} lang={t.otherLocale.lang}>{t.otherLocale.label}</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="top" class="hero" data-stop="0">
+      <h1><span class="given" aria-hidden="true"><span>{t.name.upper.slice(0, 6)}</span><span>{t.name.upper.slice(6)}</span></span><span class="sr">{t.name.full}</span></h1>
+      <div class="hero-foot" data-text>
+        <div>
+          <p class="role">{t.hero.role}</p>
+          <p class="line">{t.hero.line}</p>
+        </div>
+        <div class="hero-act">
+          <a class="button" href="#work">{t.hero.cta}</a>
+          <p class="hint"><span class="fine">{t.hero.hint}</span><span class="coarse">{t.hero.hintTouch}</span></p>
+        </div>
+      </div>
+    </section>
+
+    {featured.map((project, i) => (
+      <section id={i === 0 ? 'work' : undefined} class="stop" data-stop={i + 1}>
+        <article class="hold">
+          <div class="panel" data-text>
+            <h2>{project.name}</h2>
+            <p class="summary">{project.summary[locale]}</p>
+            {project.stack.length > 0 && <p class="stack"><span class="sr">{t.builtWith}: </span>{project.stack.join(', ')}</p>}
+            {project.url && <a class="button" href={project.url} target="_blank" rel="noopener">{t.visit} <span class="sr">{project.name}</span><span aria-hidden="true">↗</span></a>}
+          </div>
+        </article>
+      </section>
+    ))}
+
+    <section class="fleet" data-stop={fleetStop}>
+      <div class="panel" data-text>
+        <h2>{t.fleet.title}</h2>
+        <p class="summary">{t.fleet.intro}</p>
+        <ul>
+          {fleet.map((project) => (
+            <li data-project={project.id}>
+              <h3>{project.url ? <a href={project.url} target="_blank" rel="noopener">{project.name} <span aria-hidden="true">↗</span></a> : project.name}</h3>
+              <p>{project.summary[locale]}</p>
+              {project.stack.length > 0 && <p class="stack"><span class="sr">{t.builtWith}: </span>{project.stack.join(', ')}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section id="about" class="stop" data-stop={fleetStop + 1}>
+      <div class="hold">
+        <div class="panel" data-text>
+          <h2>{t.about.title}</h2>
+          {t.about.body.map((paragraph) => <p class="summary">{paragraph}</p>)}
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="contact" data-stop={fleetStop + 2}>
+      <div class="contact-body" data-text>
+        <h2>{t.contact.title}</h2>
+        <p class="summary">{t.contact.line}</p>
+        <a class="button" href={social[0].href} target="_blank" rel="noopener me">{social[0].name} <span aria-hidden="true">↗</span></a>
+      </div>
+      <footer data-text>
+        <nav aria-label={t.contact.elsewhere}>
+          {social.slice(1).map((s) => <a href={s.href} target="_blank" rel="noopener me">{s.name}</a>)}
+        </nav>
+        <p>© {new Date().getFullYear()} {t.name.full}. <span id="drawn" data-label={t.drawnWith}></span> <button class="pause" type="button" data-stop-label={t.pause.stop} data-go-label={t.pause.go}>{t.pause.stop}</button></p>
+      </footer>
+    </section>
+  </main>
+  <script>import '../scripts/main.ts';</script>
+</Base>

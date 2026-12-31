@@ -1,0 +1,40 @@
+{
+  "name": "portfolio-new",
+  "version": "0.1.0",
+  "description": "Portfolio of Tergeltengis Bayarsaikhan: a moonlit WebGPU sea",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "check:sculptures": "node scripts/check-sculptures.ts",
+    "build:letters": "node scripts/build-letters.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tergeltengis/portfolio-new.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "bugs": {
+    "url": "https://github.com/Tergeltengis/portfolio-new/issues"
+  },
+  "homepage": "https://github.com/Tergeltengis/portfolio-new#readme",
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "opentype.js": "^2.0.2",
+    "typescript": "^6.0.3",
+    "wawoff2": "^2.0.1"
+  },
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/geologica": "^6.0.2",
+    "@fontsource/fira-sans-extra-condensed": "^6.0.2",
+    "astro": "^7.5.5",
+    "three": "^0.188.0"
+  }
+}

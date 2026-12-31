@@ -1,0 +1,170 @@
+:root {
+  --ink: #0b1a2b;
+  --moon: #f8efdf;
+  --text: var(--moon);
+  --coral: #ff9c7d;
+  /* Keeps the bar readable when the moon passes behind it. */
+  --veil: rgb(16 18 48 / 0.42);
+  --edge: clamp(1.15rem, 4vw, 4rem);
+  --display: 'Fira Sans Extra Condensed', 'Arial Narrow', sans-serif;
+  --body: 'Geologica Variable', system-ui, sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: #0c1a33; }
+/* Declared here, not on :root, so they follow --text where it changes at dawn. */
+body, .bar, .contact {
+  --soft: color-mix(in oklab, var(--text) 80%, transparent);
+  --rule: color-mix(in oklab, var(--text) 26%, transparent);
+}
+body {
+  margin: 0; color: var(--text); font: 340 1.0625rem/1.6 var(--body);
+  transition: color 600ms ease; -webkit-font-smoothing: antialiased;
+  touch-action: pan-y pinch-zoom; overflow-x: clip;
+}
+/* The same moonrise the scene opens on, so nothing jumps while it loads. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -2;
+  background: linear-gradient(#1d2b57, #7b5a78 38%, #e2826a 57%, #3a3a63 57.2%, #0c1a33);
+}
+/* At dawn, what stands against the bright sky turns to ink. The About text above it is still on dark water. */
+.bar, .contact { color: var(--text); transition: color 600ms ease; }
+body[data-tone='dawn'] :is(.bar, .contact) { --text: var(--ink); --coral: #a8341a; --veil: rgb(214 226 236 / 0.62); }
+#sea { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; opacity: 0; transition: opacity 1400ms ease; }
+.sea-on #sea { opacity: 1; }
+
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 4px; border-radius: 4px; }
+::selection { background: var(--coral); color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; top: 0.75rem; left: 50%; z-index: 5; padding: 0.6rem 1.1rem; background: var(--moon); color: var(--ink); border-radius: 99px; transform: translate(-50%, -200%); }
+.skip:focus { transform: translate(-50%, 0); }
+
+h2 { font: 800 clamp(3.2rem, 7.6vw, 7.5rem)/0.88 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+h3 { font: 700 1.75rem/1 var(--display); letter-spacing: 0.002em; }
+.summary { max-width: 34rem; text-wrap: pretty; }
+.stack { color: var(--soft); font-size: 0.9375rem; }
+
+.button {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 3rem; padding: 0.55rem 1.5rem; border-radius: 99px;
+  background: var(--text); color: var(--ink); font-weight: 520; text-decoration: none; transition: background 200ms ease, transform 200ms ease;
+}
+body[data-tone='dawn'] .contact .button { color: var(--moon); }
+.button:hover { background: var(--coral); }
+.button:active { transform: scale(0.97); }
+
+.bar {
+  position: fixed; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+  padding: max(1rem, env(safe-area-inset-top)) var(--edge) 1rem; pointer-events: none;
+}
+/* Text scrolling under the bar melts away instead of colliding with it. */
+.bar::before {
+  content: ''; position: absolute; inset: 0 0 -1.25rem; z-index: -1;
+  background: var(--veil); backdrop-filter: blur(14px); mask-image: linear-gradient(#000 45%, transparent);
+}
+.bar a { pointer-events: auto; }
+/* The hint and the pause button only make sense while the sea is running. */
+html:not(.sea-on) :is(.hint, .pause) { visibility: hidden; }
+.pause { padding: 0.35rem 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; cursor: pointer; }
+.missing { display: grid; align-content: center; gap: 1.2rem; min-height: 100svh; padding-inline: var(--edge); }
+.missing h1 { font: 800 clamp(3.2rem, 7.6vw, 7.5rem)/0.88 var(--display); letter-spacing: -0.015em; }
+.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.home { display: grid; }
+.bar nav { display: flex; gap: clamp(0.9rem, 2.4vw, 2.2rem); font-size: 0.9688rem; font-weight: 450; }
+.bar nav a { padding-block: 0.6rem; text-decoration: none; white-space: nowrap; }
+.bar nav a:hover { text-decoration: underline; }
+.locale { color: var(--soft); }
+
+main { pointer-events: none; }
+[data-text] { pointer-events: auto; }
+
+.hero { position: relative; min-height: 118svh; }
+.given {
+  position: absolute; inset: 27svh 0 auto; text-align: center; white-space: nowrap;
+  font: 800 16.4vw/0.8 var(--display); transition: opacity 900ms ease;
+}
+.sea-on .given { opacity: 0; }
+.hero-foot {
+  position: absolute; left: 0; right: 0; bottom: calc(18svh + clamp(1.25rem, 4svh, 2.75rem)); padding-inline: var(--edge);
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem 4rem; pointer-events: none;
+}
+.hero-foot p, .hero-foot a { pointer-events: auto; }
+.role { font-weight: 560; }
+.line { max-width: 31rem; text-wrap: pretty; }
+.hero-act { flex: none; display: grid; justify-items: end; gap: 0.75rem; }
+.hint { max-width: 17rem; color: var(--soft); font-size: 0.875rem; text-align: right; }
+.coarse { display: none; }
+
+.stop { min-height: 175svh; }
+.hold { position: sticky; top: 0; min-height: 100svh; display: flex; align-items: center; padding: 6rem var(--edge); }
+.panel { position: relative; display: grid; justify-items: start; gap: 1.35rem; width: min(44rem, 46vw); }
+/* Night water behind the words, so they read whatever the moon is doing. */
+.hold::before, .fleet::before {
+  content: ''; position: absolute; inset: 0 40% 0 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgb(7 14 32 / 0.6), rgb(7 14 32 / 0.4) 45%, transparent);
+}
+
+
+.fleet { position: relative; padding: 20svh var(--edge) 34svh; }
+.fleet .panel { width: min(41rem, 45vw); }
+.fleet ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.25rem; width: 100%; margin-top: 0.75rem; }
+.fleet li { display: grid; align-content: start; gap: 0.4rem; padding: 1.15rem 0 1.35rem; border-top: 1px solid var(--rule); font-size: 0.9688rem; line-height: 1.5; transition: border-color 250ms ease; }
+.fleet li[data-on] { border-color: var(--coral); }
+.fleet h3 a { text-decoration: none; }
+.fleet h3 a:hover { color: var(--coral); }
+
+.contact { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: 17svh var(--edge) 1.5rem; }
+.contact-body { display: grid; justify-items: start; gap: 1.35rem; width: fit-content; }
+.contact h2 { max-width: 11ch; font-size: clamp(3.8rem, 10.5vw, 10.5rem); }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; font-size: 0.9375rem; }
+footer nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.4rem; }
+footer nav a { padding-block: 0.35rem; }
+
+@media (hover: none), (pointer: coarse) {
+  .fine { display: none; }
+  .coarse { display: inline; }
+}
+/* Same threshold as isPortrait() in journey.ts: tall screens put the object above the words. */
+@media (max-aspect-ratio: 19 / 20) {
+  .given { inset-block-start: 20svh; font-size: 31vw; line-height: 0.94; }
+  .given span { display: block; }
+  .hero-foot { flex-direction: column; align-items: flex-start; gap: 1.1rem; }
+  .hero-act { justify-items: start; }
+  .hint { text-align: left; }
+  .hold { align-items: flex-end; padding-block: 5rem max(2rem, env(safe-area-inset-bottom)); }
+  .panel, .fleet .panel { width: 100%; gap: 0.95rem; }
+  .hold::before, .fleet::before { inset: 38svh 0 -6rem; background: linear-gradient(transparent, rgb(7 14 32 / 0.72) 11rem calc(100% - 7rem), transparent); }
+  .hero::before { content: ''; position: absolute; inset: 58svh 0 0; z-index: -1; pointer-events: none; background: linear-gradient(transparent, rgb(14 14 44 / 0.66) 9rem 75%, transparent); }
+  h2 { font-size: clamp(2.9rem, 13.5vw, 5.75rem); }
+  .fleet { padding-top: 56svh; }
+}
+@media (max-width: 60rem) and (min-aspect-ratio: 19 / 20) {
+  .fleet ul { grid-template-columns: 1fr; }
+}
+/* Phones on their side. */
+@media (max-height: 30rem) and (min-aspect-ratio: 19 / 20) {
+  h2 { font-size: clamp(2.3rem, 15svh, 4rem); }
+  .hold { padding-block: 4.25rem 1rem; }
+  .panel { gap: 0.7rem; }
+  .summary, .line { font-size: 0.9375rem; line-height: 1.5; }
+  .hint { display: none; }
+  .contact { padding-top: 5rem; }
+}
+@media (max-width: 34rem) {
+  .fleet ul { grid-template-columns: 1fr; }
+  .bar nav { gap: 0.95rem; font-size: 0.9062rem; }
+}
+@media (max-width: 23rem) {
+  .bar nav { gap: 0.6rem; font-size: 0.8125rem; }
+}
+/* Short upright phones: the drag hint would push the role line into the letters. */
+@media (max-height: 42rem) and (max-aspect-ratio: 19 / 20) {
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint { display: none; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 1ms !important; }
+}
