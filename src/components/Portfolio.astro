@@ -99,6 +99,7 @@ const fleetStop = featured.length + 1;
         <p>© {new Date().getFullYear()} {t.name.full}. <span id="drawn" data-label={t.drawnWith}></span> <button class="pause" type="button" data-stop-label={t.pause.stop} data-go-label={t.pause.go}>{t.pause.stop}</button></p>
       </footer>
     </section>
+    <p class="loading" aria-hidden="true">{t.loading}</p>
   </main>
   <script>import '../scripts/main.ts';</script>
 </Base>

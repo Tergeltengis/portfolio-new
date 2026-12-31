@@ -5,6 +5,7 @@ const LIGHT = 1;
 /** Seconds a visible page waits for the first picture. */
 const PATIENCE = 20;
 const RESTARTS = 5;
+const RETRIES = 3;
 
 export interface Stage {
   readonly sea: Sea | null;
@@ -57,7 +58,9 @@ export function createStage(options: Options): Stage {
   let up = false;
   let paused = false;
   let restarts = 0;
+  let retries = 0;
   let startedAt = 0;
+  let lostAt = -Infinity;
   let wokeAt = -Infinity;
 
   let effort = Number(recall('sea-effort') ?? 0);
@@ -93,27 +96,32 @@ export function createStage(options: Options): Stage {
     options.changed();
   };
 
-  const stepDown = (why: string): void => {
-    note(why);
+  /** Once the page is in view, and unless something else has started or ended the scene by then. */
+  const startAgain = async (delay: number): Promise<void> => {
     clear();
-    effort += 1;
-    remember('sea-effort', String(effort));
-    void start();
+    const { signal } = visit;
+    if (document.hidden) await new Promise((resolve) => { document.addEventListener('visibilitychange', resolve, { once: true }); });
+    await new Promise((resolve) => { setTimeout(resolve, delay); });
+    if (!signal.aborted) void start();
   };
 
-  const onLost = async (why: string): Promise<void> => {
+  const stepDown = (why: string, delay = 0): void => {
+    note(why);
+    effort += 1;
+    remember('sea-effort', String(effort));
+    void startAgain(delay);
+  };
+
+  const onLost = (why: string): void => {
     const now = performance.now();
+    lostAt = now;
     const wasAway = document.hidden || now - wokeAt < 5000;
     restarts += 1;
     if (restarts > RESTARTS) effort = LIGHT;
     // Lost soon after it started, in full view: this device cannot carry it.
-    if (restarts > RESTARTS || (!wasAway && now - startedAt < 60_000)) { stepDown(`Lost the GPU: ${why}`); return; }
+    if (restarts > RESTARTS || (!wasAway && now - startedAt < 60_000)) { stepDown(`Lost the GPU: ${why}`, 800); return; }
     note(`Lost the GPU${wasAway ? ' while away' : ''}: ${why}`);
-    clear();
-    const { signal } = visit;
-    if (document.hidden) await new Promise((resolve) => { document.addEventListener('visibilitychange', resolve, { once: true }); });
-    await new Promise((resolve) => { setTimeout(resolve, 400); });
-    if (!signal.aborted) void start();
+    void startAgain(800);
   };
 
   async function start(): Promise<void> {
@@ -141,10 +149,11 @@ export function createStage(options: Options): Stage {
         forceWebGL: renderer === 'webgl',
         start: options.progress(),
         signal,
-        onLost(why) { void onLost(why); },
+        onLost,
       });
       if (signal.aborted) return;
       sea = started;
+      retries = 0;
       sea.pause(paused);
       // The language may have changed while the scene was being built.
       if (canvas.dataset['name'] !== name) sea.rename(canvas.dataset['name']!);
@@ -155,6 +164,13 @@ export function createStage(options: Options): Stage {
     } catch (error) {
       if (signal.aborted) return;
       console.warn('The 3D sea could not start.', error);
+      // Browsers can refuse a new context for a moment after one was lost.
+      if (performance.now() - lostAt < 20_000 && retries < RETRIES) {
+        retries += 1;
+        note(`Not ready yet: ${String(error)}`);
+        void startAgain(1500 * retries);
+        return;
+      }
       stepDown(`Could not start: ${String(error)}`);
     } finally {
       clearInterval(patience);

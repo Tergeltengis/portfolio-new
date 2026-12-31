@@ -13,6 +13,7 @@ export interface Copy {
   readonly fun: { readonly title: string; readonly intro: string };
   readonly about: { readonly title: string; readonly body: readonly string[] };
   readonly contact: { readonly title: string; readonly line: string; readonly elsewhere: string };
+  readonly loading: string;
   readonly drawnWith: string;
   readonly pause: { readonly stop: string; readonly go: string };
 }
@@ -43,6 +44,7 @@ export const copy: Readonly<Record<Locale, Copy>> = {
       ],
     },
     contact: { title: 'It’s morning. Say hello.', line: 'Write to me, or find me on LinkedIn.', elsewhere: 'Elsewhere' },
+    loading: 'Loading the 3D scene',
     drawnWith: 'Drawn live in your browser with',
     pause: { stop: 'Pause the sea', go: 'Let it move' },
   },
@@ -72,6 +74,7 @@ export const copy: Readonly<Record<Locale, Copy>> = {
     },
     // \u2060 keeps the suffix on the same line as LinkedIn.
     contact: { title: 'Өглөө боллоо. Сайн уу?', line: 'Надад бичээрэй, эсвэл LinkedIn-\u2060ээс олоорой.', elsewhere: 'Бусад суваг' },
+    loading: '3D орчныг ачаалж байна',
     drawnWith: 'Таны хөтөч дээр шууд зурж буй технологи:',
     pause: { stop: 'Далайг зогсоох', go: 'Хөдөлгөөнийг үргэлжлүүлэх' },
   },

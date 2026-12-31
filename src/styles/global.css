@@ -72,6 +72,15 @@ body[data-tone='dawn'] .contact .quiet:not(:hover) { color: var(--text); }
 /* The hint and the pause button only make sense while the sea is running. */
 html:not(.sea-on) :is(.hint, .pause) { visibility: hidden; }
 .pause { padding: 0.35rem 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; cursor: pointer; }
+/* On a slow connection the sky is empty for a while, which looks broken unless the page says why. */
+.loading {
+  position: fixed; inset: auto auto max(1rem, env(safe-area-inset-bottom)) 50%; z-index: 2; transform: translateX(-50%);
+  padding: 0.4rem 1rem; border-radius: 99px; background: rgb(7 14 32 / 0.85); color: var(--moon); font-size: 0.875rem;
+  white-space: nowrap; pointer-events: none; opacity: 0; animation: appear 400ms 1200ms forwards;
+}
+@keyframes appear { to { opacity: 1; } }
+:is(.sea-on, .plain) .loading { display: none; }
+@media (scripting: none) { .loading { display: none; } }
 /* Without the scene there are no objects to leave room for, and the words cross the whole sky. */
 .plain body::before { background: linear-gradient(#16214a, #3f3358 38%, #6e4350 57%, #20264a 57.2%, #0c1a33); }
 .plain .stop, .plain .hold { min-height: 0; }
