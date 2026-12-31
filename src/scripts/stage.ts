@@ -4,8 +4,11 @@ import type { Sea } from '../scene/engine.ts';
 const LIGHT = 1;
 /** Seconds a visible page waits for the first picture. */
 const PATIENCE = 20;
-const RESTARTS = 5;
+const RESTARTS = 4;
 const RETRIES = 3;
+/** iOS closes the page at the third lost GPU within 30 seconds, so the scene stops asking after the second. */
+const LOSSES = 2;
+const LOSS_WINDOW = 31_000;
 
 export interface Stage {
   readonly sea: Sea | null;
@@ -40,7 +43,8 @@ export const recall = (key: string): string | null => {
 
 /**
  * Keeps the scene on the page. Phones take the GPU away from pages in the background, and sometimes from
- * ones in view, so losing it is normal: the scene starts again, lighter if it was too much for the device.
+ * ones in view, so losing it is normal: the scene starts again, lighter. That version runs on WebGL 2, which
+ * matters on iOS, where a page that lost WebGPU does not get it back before it is loaded again.
  */
 export function createStage(options: Options): Stage {
   const root = document.documentElement;
@@ -61,6 +65,9 @@ export function createStage(options: Options): Stage {
   let retries = 0;
   let startedAt = 0;
   let lostAt = -Infinity;
+  /** When the GPU was lost lately. Kept across reloads, because iOS keeps counting too. */
+  let losses = (recall('sea-losses') ?? '').split(' ').map(Number);
+  const recentLosses = (): number[] => losses.filter((at) => Date.now() - at < LOSS_WINDOW);
   let wokeAt = -Infinity;
 
   let effort = Number(recall('sea-effort') ?? 0);
@@ -91,6 +98,7 @@ export function createStage(options: Options): Stage {
   /** The page is complete without the scene, and closes the gaps the objects leave. */
   const showPlainPage = (): void => {
     note('Showing the plain page.');
+    effort = LIGHT + 1;
     canvas.remove();
     root.classList.add('plain');
     options.changed();
@@ -105,11 +113,11 @@ export function createStage(options: Options): Stage {
     if (!signal.aborted) void start();
   };
 
-  const stepDown = (why: string, delay = 0): void => {
+  const stepDown = (why: string): void => {
     note(why);
     effort += 1;
     remember('sea-effort', String(effort));
-    void startAgain(delay);
+    void startAgain(0);
   };
 
   const onLost = (why: string): void => {
@@ -117,15 +125,18 @@ export function createStage(options: Options): Stage {
     lostAt = now;
     const wasAway = document.hidden || now - wokeAt < 5000;
     restarts += 1;
-    if (restarts > RESTARTS) effort = LIGHT;
-    // Lost soon after it started, in full view: this device cannot carry it.
-    if (restarts > RESTARTS || (!wasAway && now - startedAt < 60_000)) { stepDown(`Lost the GPU: ${why}`, 800); return; }
+    losses = [...recentLosses(), Date.now()];
+    remember('sea-losses', losses.join(' '));
     note(`Lost the GPU${wasAway ? ' while away' : ''}: ${why}`);
+    if (losses.length >= LOSSES || restarts > RESTARTS) { clear(); showPlainPage(); return; }
+    // Lost soon after it started, in full view: too much for this device, so the next visit starts lighter as well.
+    if (!wasAway && now - startedAt < 60_000) remember('sea-effort', String(LIGHT));
+    effort = LIGHT;
     void startAgain(800);
   };
 
   async function start(): Promise<void> {
-    if (effort > LIGHT) { showPlainPage(); return; }
+    if (effort > LIGHT || recentLosses().length >= LOSSES) { showPlainPage(); return; }
     const { signal } = visit;
     up = true;
     mark();

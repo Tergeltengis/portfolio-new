@@ -47,10 +47,9 @@ export interface Sea {
   settle(frames: number): Promise<number>;
 }
 
-const pickDetail = (webgpu: boolean): Detail => {
-  const phone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 820;
-  return webgpu && !phone ? 1 : 0;
-};
+const isPhone = (): boolean => matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 820;
+/** Safari, and every browser on iOS. Chrome there calls itself CriOS. */
+const isWebKit = (): boolean => /AppleWebKit\//.test(navigator.userAgent) && !/Chrom(e|ium)\//.test(navigator.userAgent);
 
 /** Soft studio light for the metals and lacquers: cool sky above, warm glow at the horizon, one bright panel. */
 function studio(renderer: WebGPURenderer) {
@@ -73,7 +72,9 @@ function studio(renderer: WebGPURenderer) {
 }
 
 export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): Promise<Sea> {
-  const renderer = new WebGPURenderer({ canvas, antialias: !options.light, forceWebGL: options.light || options.forceWebGL });
+  // iOS ends a page's graphics at about 300 MB, and every pass counts. Most of them are the glow.
+  const lean = options.light || (isWebKit() && isPhone());
+  const renderer = new WebGPURenderer({ canvas, antialias: !lean, forceWebGL: options.light || options.forceWebGL });
   await renderer.init();
   const webgpu = 'isWebGPUBackend' in renderer.backend;
   /** Dropping the device frees everything on it now. Left to the garbage collector it outlives the page. */
@@ -83,7 +84,7 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
     else (renderer.getContext() as unknown as WebGL2RenderingContext).getExtension('WEBGL_lose_context')?.loseContext();
   };
   if (options.signal.aborted) { release(); options.signal.throwIfAborted(); }
-  const detail = pickDetail(webgpu);
+  const detail: Detail = webgpu && !isPhone() ? 1 : 0;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
@@ -113,10 +114,14 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
   const pipeline = new RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   // Only the resolved picture is read afterwards. Keeping the raw samples would cost memory bandwidth, so battery.
-  scenePass.renderTarget.storeMultisampledColorBuffer = false;
-  scenePass.renderTarget.storeMultisampledDepthBuffer = false;
+  // WebKit has to keep them: Safari 27.2 loses the GPU when another pass, here the mirror, is submitted
+  // while one with discarded samples is open (https://bugs.webkit.org/show_bug.cgi?id=329089).
+  if (!isWebKit()) {
+    scenePass.renderTarget.storeMultisampledColorBuffer = false;
+    scenePass.renderTarget.storeMultisampledDepthBuffer = false;
+  }
   const beauty = scenePass.getTextureNode('output');
-  pipeline.outputNode = options.light ? beauty : beauty.add(bloom(beauty, 0.2, 0.5, 1));
+  pipeline.outputNode = lean ? beauty : beauty.add(bloom(beauty, 0.2, 0.5, 1));
 
   const journey = createJourney();
   let ratio = Math.min(devicePixelRatio, detail === 1 ? 1.75 : 1.4);
@@ -191,7 +196,8 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
 
   let before = performance.now();
   let warmup = 90;
-  let adapting = true;
+  /** Off until every object is built: building them makes frames late, whatever the resolution. */
+  let adapting = false;
   let samples: number[] = [];
   let sharper: { ratio: number; cost: number } | null = null;
   /**
@@ -352,6 +358,7 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
     const reflection = ocean.reflection(camera);
     await compile(reflection.camera, reflection.target);
   });
+  void ready.then(() => { adapting = true; });
 
   return {
     backend: webgpu ? 'WebGPU' : 'WebGL 2',
