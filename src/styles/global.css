@@ -54,6 +54,10 @@ h3 { font: 700 1.75rem/1 var(--display); letter-spacing: 0.002em; }
 body[data-tone='dawn'] .contact .button { color: var(--moon); }
 .button:hover { background: var(--coral); }
 .button:active { transform: scale(0.97); }
+.quiet { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
+.quiet:hover { color: var(--ink); box-shadow: none; }
+body[data-tone='dawn'] .contact .quiet:not(:hover) { color: var(--text); }
+.ways { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
 .bar {
   position: fixed; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between;
@@ -115,7 +119,7 @@ main { pointer-events: none; }
 .fleet h3 a { text-decoration: none; }
 .fleet h3 a:hover { color: var(--coral); }
 
-.contact { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: 17svh var(--edge) 1.5rem; }
+.contact { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 17svh var(--edge) 1.5rem; }
 .contact-body { display: grid; justify-items: start; gap: 1.35rem; width: fit-content; }
 .contact h2 { max-width: 11ch; font-size: clamp(3.8rem, 10.5vw, 10.5rem); }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; font-size: 0.9375rem; }

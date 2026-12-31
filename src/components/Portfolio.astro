@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Mark from './Mark.astro';
-import { copy, social } from '../content/copy.ts';
+import { copy, email, social } from '../content/copy.ts';
 import { type Locale, type Project, projects } from '../content/projects.ts';
 
 interface Props { locale: Locale }
@@ -83,7 +83,10 @@ const fleetStop = featured.length + 1;
       <div class="contact-body" data-text>
         <h2>{t.contact.title}</h2>
         <p class="summary">{t.contact.line}</p>
-        <a class="button" href={social[0].href} target="_blank" rel="noopener me">{social[0].name} <span aria-hidden="true">↗</span></a>
+        <div class="ways">
+          <a class="button" href={`mailto:${email}`}>{email}</a>
+          <a class="button quiet" href={social[0].href} target="_blank" rel="noopener me">{social[0].name} <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
       <footer data-text>
         <nav aria-label={t.contact.elsewhere}>

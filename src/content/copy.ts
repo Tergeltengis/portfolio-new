@@ -40,7 +40,7 @@ export const copy: Readonly<Record<Locale, Copy>> = {
         'I’ve also worked as a lead teacher, mentoring developers and helping them build solid foundations. I’m passionate about sharing what I know.',
       ],
     },
-    contact: { title: 'It’s morning. Say hello.', line: 'Find me on LinkedIn.', elsewhere: 'Elsewhere' },
+    contact: { title: 'It’s morning. Say hello.', line: 'Write to me, or find me on LinkedIn.', elsewhere: 'Elsewhere' },
     drawnWith: 'Drawn live in your browser with',
     pause: { stop: 'Pause the sea', go: 'Let it move' },
   },
@@ -67,11 +67,14 @@ export const copy: Readonly<Record<Locale, Copy>> = {
         'Мөн ахлах багшаар ажиллаж, хөгжүүлэгчдэд бат бөх суурь тавихад нь тусалж ирсэн. Мэдлэгээ хуваалцах дуртай.',
       ],
     },
-    contact: { title: 'Өглөө боллоо. Сайн уу?', line: 'Намайг LinkedIn-ээс олоорой.', elsewhere: 'Бусад суваг' },
+    // \u2060 keeps the suffix on the same line as LinkedIn.
+    contact: { title: 'Өглөө боллоо. Сайн уу?', line: 'Надад бичээрэй, эсвэл LinkedIn-\u2060ээс олоорой.', elsewhere: 'Бусад суваг' },
     drawnWith: 'Таны хөтөч дээр шууд зурж буй технологи:',
     pause: { stop: 'Далайг зогсоох', go: 'Хөдөлгөөнийг үргэлжлүүлэх' },
   },
 };
+
+export const email = 'tergeltengis77@gmail.com';
 
 export const social = [
   { name: 'LinkedIn', href: 'https://www.linkedin.com/in/tergeltengis/' },
