@@ -20,14 +20,16 @@ import type { Detail } from './types.ts';
 export interface SeaOptions {
   readonly name: string;
   readonly reducedMotion: boolean;
+  /** For devices the full scene is too much for: WebGL 2, without glow, plankton or smoothed edges. */
+  readonly light: boolean;
   /** Testing aid: run the WebGL 2 backend even where WebGPU exists. */
   readonly forceWebGL: boolean;
   /** Stop the page is at when the scene starts. */
   readonly start: number;
   /** Aborting it stops the scene and frees its GPU memory at once. */
   readonly signal: AbortSignal;
-  /** The GPU went away for good: a driver reset, or a phone reclaiming memory. The scene has already stopped. */
-  onLost(): void;
+  /** The GPU went away: a driver reset, or a phone reclaiming it. The scene has already stopped. */
+  onLost(why: string): void;
 }
 
 export interface Sea {
@@ -71,7 +73,7 @@ function studio(renderer: WebGPURenderer) {
 }
 
 export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): Promise<Sea> {
-  const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: options.forceWebGL });
+  const renderer = new WebGPURenderer({ canvas, antialias: !options.light, forceWebGL: options.light || options.forceWebGL });
   await renderer.init();
   const webgpu = 'isWebGPUBackend' in renderer.backend;
   /** Dropping the device frees everything on it now. Left to the garbage collector it outlives the page. */
@@ -104,8 +106,9 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
   const flotilla = createFlotilla(detail);
   const lanterns = createLanterns(detail);
   const bottle = createBottle(detail);
-  const plankton = createPlankton(air, detail);
-  scene.add(sky.object, ocean.mesh, ocean.mirror, letters.object, flotilla.object, lanterns.object, bottle.object, plankton.object);
+  const plankton = options.light ? null : createPlankton(air, detail);
+  scene.add(sky.object, ocean.mesh, ocean.mirror, letters.object, flotilla.object, lanterns.object, bottle.object);
+  if (plankton) scene.add(plankton.object);
 
   const pipeline = new RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
@@ -113,7 +116,7 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
   scenePass.renderTarget.storeMultisampledColorBuffer = false;
   scenePass.renderTarget.storeMultisampledDepthBuffer = false;
   const beauty = scenePass.getTextureNode('output');
-  pipeline.outputNode = beauty.add(bloom(beauty, 0.2, 0.5, 1));
+  pipeline.outputNode = options.light ? beauty : beauty.add(bloom(beauty, 0.2, 0.5, 1));
 
   const journey = createJourney();
   let ratio = Math.min(devicePixelRatio, detail === 1 ? 1.75 : 1.4);
@@ -251,7 +254,7 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
     lanterns.update(time, progress);
     bottle.update(time, progress);
 
-    plankton.object.visible = !options.reducedMotion;
+    if (plankton) plankton.object.visible = !options.reducedMotion;
     if (pointerSeen && !options.reducedMotion) {
       raycaster.setFromCamera(pointer, camera);
       const hit = raycaster.ray.intersectPlane(water, touch);
@@ -261,9 +264,9 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
       const speed = Math.min(Math.hypot(vx, vz), 14);
       stirring += ((near ? Math.min(speed / 5, 1) : 0) - stirring) * Math.min(dt * 9, 1);
       previousTouch.copy(touch);
-      plankton.follow(journey.target.x, journey.target.z + 3);
+      plankton?.follow(journey.target.x, journey.target.z + 3);
       const limit = speed > 0 ? speed / Math.max(Math.hypot(vx, vz), 0.001) : 0;
-      plankton.update(renderer, dt * flow, touch.x, touch.z, vx * limit * 0.35, vz * limit * 0.35, stirring);
+      plankton?.update(renderer, dt * flow, touch.x, touch.z, vx * limit * 0.35, vz * limit * 0.35, stirring);
 
       // Only when it moves: a letter bobbing under a resting pointer would be pushed for ever.
       if (progress < 0.6 && pointerMoved) {
@@ -280,8 +283,12 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
     before = now;
     if (resized) { resized = false; resize(); }
     keepSmooth(elapsed);
-    advance(Math.min(elapsed / 1000, 0.05));
-    pipeline.render();
+    try {
+      advance(Math.min(elapsed / 1000, 0.05));
+      pipeline.render();
+    } catch (error) {
+      lost(String(error));
+    }
   };
 
   const stop = (): void => {
@@ -293,18 +300,36 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
     removeEventListener('pointerup', onUp);
     removeEventListener('pointercancel', onUp);
   };
+  let over = false;
+  function lost(why: string): void {
+    if (over || options.signal.aborted) return;
+    over = true;
+    stop();
+    options.onLost(why);
+  }
   const markLost = renderer.onDeviceLost;
   renderer.onDeviceLost = (info) => {
     if (options.signal.aborted) return;
     markLost.call(renderer, info);
-    stop();
-    options.onLost();
+    lost(info.message);
   };
+  // Safari says 'destroyed' when iOS takes the GPU away, and three leaves that reason out.
+  if (webgpu) void (renderer.backend as unknown as { device: GPUDevice }).device.lost.then((info) => lost(`${info.reason} ${info.message}`));
   options.signal.addEventListener('abort', () => { stop(); release(); }, { once: true });
+
+  /** A browser can refuse part of the work and carry on. Sky and sea are never black, so black means refused. */
+  const draws = async (): Promise<boolean> => {
+    pipeline.render();
+    const { width, height } = scenePass.renderTarget;
+    const strips = [0.1, 0.9].map((y) => renderer.readRenderTargetPixelsAsync(scenePass.renderTarget, width >> 1, Math.floor(height * y), 8, 1));
+    return (await Promise.all(strips)).every((strip) => strip.some((value, i) => i % 4 !== 3 && value !== 0));
+  };
 
   // Settle one frame before the canvas is revealed, then bring sculptures in without stalling it.
   advance(0);
   await scenePass.compileAsync(renderer);
+  options.signal.throwIfAborted();
+  if (!options.light && !(await draws())) throw new Error('The first picture came out empty.');
   options.signal.throwIfAborted();
   before = performance.now();
   await renderer.setAnimationLoop(frame);

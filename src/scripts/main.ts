@@ -1,12 +1,9 @@
-import type { Sea } from '../scene/engine.ts';
+import { createReport } from './report.ts';
+import { createStage } from './stage.ts';
 
-let canvas = document.querySelector<HTMLCanvasElement>('#sea')!;
 let sections: HTMLElement[] = [];
 
 let marks: { stop: number; from: number; to: number }[] = [];
-let sea: Sea | null = null;
-/** Ends the scene that is running or starting. */
-let visit = new AbortController();
 let paused = false;
 
 /** Each section holds its stop while it fills the screen. The camera moves in the gaps between. */
@@ -40,6 +37,14 @@ const progressNow = (): number => {
   return reducedMotion ? Math.round(progress) : progress;
 };
 
+const report = new URLSearchParams(location.search).has('debug') ? createReport() : null;
+const stage = createStage({
+  reducedMotion,
+  progress: progressNow,
+  changed() { creditRenderer(); onScroll(); },
+  noted() { queueMicrotask(() => report?.show(stage)); },
+});
+
 let queued = false;
 function onScroll(): void {
   if (queued) return;
@@ -48,16 +53,16 @@ function onScroll(): void {
     queued = false;
     const progress = progressNow();
     // Dawn means dark text, and only the scene paints a bright sky behind it.
-    document.body.dataset['tone'] = sea !== null && progress > sections.length - 1.6 ? 'dawn' : 'night';
-    sea?.setProgress(progress);
+    document.body.dataset['tone'] = stage.sea !== null && progress > sections.length - 1.6 ? 'dawn' : 'night';
+    stage.sea?.setProgress(progress);
   });
 }
 
 function wireFleet(): void {
   for (const item of document.querySelectorAll<HTMLElement>('[data-project]')) {
     const id = item.dataset['project']!;
-    const on = (): void => { item.dataset['on'] = ''; sea?.highlight(id); };
-    const off = (): void => { delete item.dataset['on']; sea?.highlight(null); };
+    const on = (): void => { item.dataset['on'] = ''; stage.sea?.highlight(id); };
+    const off = (): void => { delete item.dataset['on']; stage.sea?.highlight(null); };
     item.addEventListener('pointerenter', on);
     item.addEventListener('pointerleave', off);
     item.addEventListener('focusin', on);
@@ -72,54 +77,14 @@ function wirePause(): void {
   label();
   button.addEventListener('click', () => {
     paused = !paused;
-    sea?.pause(paused);
+    stage.pause(paused);
     label();
   });
 }
 
 function creditRenderer(): void {
   const drawn = document.querySelector<HTMLElement>('#drawn')!;
-  drawn.textContent = sea ? `${drawn.dataset['label']} ${sea.backend}.` : '';
-}
-
-/** No usable GPU, or it went away. The page underneath is complete without the scene. */
-function showPlainPage(): void {
-  sea = null;
-  canvas.remove();
-  document.documentElement.classList.remove('sea-on');
-  creditRenderer();
-  onScroll();
-}
-
-async function launch(): Promise<void> {
-  visit = new AbortController();
-  const { signal } = visit;
-  try {
-    const { startSea } = await import('../scene/engine.ts');
-    if (signal.aborted) return;
-    const name = canvas.dataset['name']!;
-    const started = await startSea(canvas, {
-      name,
-      reducedMotion,
-      forceWebGL: new URLSearchParams(location.search).get('renderer') === 'webgl',
-      start: progressNow(),
-      signal,
-      onLost() { visit.abort(); showPlainPage(); },
-    });
-    if (signal.aborted) return;
-    sea = started;
-    sea.pause(paused);
-    // The language may have changed while the scene was being built.
-    if (canvas.dataset['name'] !== name) sea.rename(canvas.dataset['name']!);
-    onScroll();
-    document.documentElement.classList.add('sea-on');
-    if (import.meta.env.DEV) Object.assign(window, { sea });
-    creditRenderer();
-  } catch (error) {
-    if (signal.aborted) return;
-    console.warn('The 3D sea could not start; showing the plain page.', error);
-    showPlainPage();
-  }
+  drawn.textContent = stage.sea ? `${drawn.dataset['label']} ${stage.sea.backend}.` : '';
 }
 
 let shown = location.pathname;
@@ -159,25 +124,12 @@ async function speak(path: string, visited: boolean): Promise<void> {
     wireFleet();
     wirePause();
     creditRenderer();
-    canvas.dataset['name'] = next.querySelector<HTMLElement>('#sea')!.dataset['name'];
-    sea?.highlight(null);
-    sea?.rename(canvas.dataset['name']!);
+    stage.sea?.highlight(null);
+    stage.rename(next.querySelector<HTMLElement>('#sea')!.dataset['name']!);
     onScroll();
   } catch {
     location.assign(path);
   }
-}
-
-/** Browsers keep the page you leave in memory. Its scene does not have to stay there with it. */
-function leave(): void {
-  if (!canvas.isConnected) return;
-  visit.abort();
-  sea = null;
-  document.documentElement.classList.remove('sea-on');
-  // A canvas stays tied to its old context, so coming back needs a new one.
-  const fresh = canvas.cloneNode() as HTMLCanvasElement;
-  canvas.replaceWith(fresh);
-  canvas = fresh;
 }
 
 measure();
@@ -195,10 +147,7 @@ addEventListener('click', (event) => {
 });
 // Fires for links within the page too. Then the path is the same, and nothing happens.
 addEventListener('popstate', () => { asked = shown; void speak(location.pathname, true); });
-addEventListener('pagehide', leave);
-addEventListener('pageshow', (event) => {
-  if (!event.persisted || !canvas.isConnected) return;
-  onScroll();
-  void launch();
-});
-void launch();
+// Browsers keep the page you leave in memory. Its scene does not have to stay there with it.
+addEventListener('pagehide', stage.leave);
+addEventListener('pageshow', (event) => { if (event.persisted) void stage.start(); });
+void stage.start();

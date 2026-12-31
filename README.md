@@ -34,6 +34,8 @@ npm run check:sculptures  # size, triangle and draw-call limits, fleet berths, 3
 
 The scene uses Three.js `WebGPURenderer` with shaders written in TSL. Where WebGPU is missing it runs on WebGL 2, and where neither works the page is still complete, because all content is HTML. Add `?renderer=webgl` to the address to try the WebGL 2 path.
 
+Phones take the GPU away from pages now and then. `src/scripts/stage.ts` then starts the scene again, in a lighter version (`?renderer=light`) if it was lost while in view. Add `?debug` to see on the page itself what the scene went through, for phones without developer tools.
+
 Everything in the scene is generated in code. There are no model or texture downloads.
 
 ## Add a project

@@ -72,6 +72,16 @@ body[data-tone='dawn'] .contact .quiet:not(:hover) { color: var(--text); }
 /* The hint and the pause button only make sense while the sea is running. */
 html:not(.sea-on) :is(.hint, .pause) { visibility: hidden; }
 .pause { padding: 0.35rem 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; cursor: pointer; }
+/* Without the scene there are no objects to leave room for, and the words cross the whole sky. */
+.plain body::before { background: linear-gradient(#16214a, #3f3358 38%, #6e4350 57%, #20264a 57.2%, #0c1a33); }
+.plain .stop, .plain .hold { min-height: 0; }
+.plain .hold { position: relative; padding-block: 4rem; }
+.plain .fleet { padding-block: 4rem; }
+.plain :is(.hold, .fleet)::before, .plain .hold .panel::before { content: none; }
+.report {
+  position: fixed; inset: auto 0 0; z-index: 9; max-height: 45svh; margin: 0; padding: 0.75rem; overflow: auto;
+  background: #000; color: #fff; font: 0.6875rem/1.45 monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .missing { display: grid; align-content: center; gap: 1.2rem; min-height: 100svh; padding-inline: var(--edge); }
 .missing h1 { font: 800 clamp(3.2rem, 7.6vw, 7.5rem)/0.88 var(--display); letter-spacing: -0.015em; }
 .dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
