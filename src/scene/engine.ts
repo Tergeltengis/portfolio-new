@@ -24,6 +24,8 @@ export interface SeaOptions {
   readonly forceWebGL: boolean;
   /** Stop the page is at when the scene starts. */
   readonly start: number;
+  /** Aborting it stops the scene and frees its GPU memory at once. */
+  readonly signal: AbortSignal;
   /** The GPU went away for good: a driver reset, or a phone reclaiming memory. The scene has already stopped. */
   onLost(): void;
 }
@@ -33,13 +35,14 @@ export interface Sea {
   /** Where the page is along the route, in stops. */
   setProgress(progress: number): void;
   highlight(id: string | null): void;
+  /** Sets the big letters to another spelling of the name. */
+  rename(name: string): void;
   /** Freezes the water and everything on it. Scrolling and turning objects still work. */
   pause(on: boolean): void;
   /** Resolves once every sculpture has been built. */
   readonly ready: Promise<void>;
   /** Runs frames back to back without waiting for the display. Returns the mean cost of one in ms. For tests. */
   settle(frames: number): Promise<number>;
-  dispose(): void;
 }
 
 const pickDetail = (webgpu: boolean): Detail => {
@@ -71,6 +74,13 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
   const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: options.forceWebGL });
   await renderer.init();
   const webgpu = 'isWebGPUBackend' in renderer.backend;
+  /** Dropping the device frees everything on it now. Left to the garbage collector it outlives the page. */
+  const release = (): void => {
+    void renderer.dispose();
+    if (webgpu) (renderer.backend as unknown as { device: GPUDevice }).device.destroy();
+    else (renderer.getContext() as unknown as WebGL2RenderingContext).getExtension('WEBGL_lose_context')?.loseContext();
+  };
+  if (options.signal.aborted) { release(); options.signal.throwIfAborted(); }
   const detail = pickDetail(webgpu);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -88,7 +98,9 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
 
   const sky = createSky(air);
   const ocean = createOcean(air, detail);
-  const letters = createLetters(options.name, material.ink, detail);
+  let letters = createLetters(options.name, material.ink, detail);
+  /** Kept, so that going back and forth between languages builds nothing twice. */
+  const spellings = new Map([[options.name, letters]]);
   const flotilla = createFlotilla(detail);
   const lanterns = createLanterns(detail);
   const bottle = createBottle(detail);
@@ -283,17 +295,20 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
   };
   const markLost = renderer.onDeviceLost;
   renderer.onDeviceLost = (info) => {
+    if (options.signal.aborted) return;
     markLost.call(renderer, info);
     stop();
     options.onLost();
   };
+  options.signal.addEventListener('abort', () => { stop(); release(); }, { once: true });
 
   // Settle one frame before the canvas is revealed, then bring sculptures in without stalling it.
   advance(0);
   await scenePass.compileAsync(renderer);
+  options.signal.throwIfAborted();
   before = performance.now();
   await renderer.setAnimationLoop(frame);
-  const ready = flotilla.load(progress, async (root) => {
+  const ready = flotilla.load(progress, options.signal, async (root) => {
     // Not moored yet, so it may be out of view, and then it would be skipped.
     const culled: Object3D[] = [];
     root.traverse((node) => { if (node.frustumCulled) culled.push(node); });
@@ -317,6 +332,15 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
     backend: webgpu ? 'WebGPU' : 'WebGL 2',
     setProgress(value) { wanted = route(value); },
     highlight: flotilla.highlight,
+    rename(name) {
+      scene.remove(letters.object);
+      letters = spellings.get(name) ?? createLetters(name, material.ink, detail);
+      spellings.set(name, letters);
+      scene.add(letters.object);
+      hovered = null;
+      // The next frame lays the row out and fits the camera to its width.
+      resized = true;
+    },
     pause(on) { flow = on ? 0 : options.reducedMotion ? 0.12 : 1; },
     ready,
     async settle(frames) {
@@ -329,10 +353,6 @@ export async function startSea(canvas: HTMLCanvasElement, options: SeaOptions): 
       const mean = (performance.now() - start) / frames;
       before = performance.now();
       return mean;
-    },
-    dispose() {
-      stop();
-      renderer.dispose();
     },
   };
 }

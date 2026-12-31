@@ -1,0 +1,15 @@
+---
+import { type Locale, type Project, nameOf } from '../content/projects.ts';
+
+interface Props { items: readonly Project[]; locale: Locale; builtWith: string }
+const { items, locale, builtWith } = Astro.props;
+---
+<ul class="list">
+  {items.map((project) => (
+    <li data-project={project.id}>
+      <h3>{project.url ? <a href={project.url} target="_blank" rel="noopener">{nameOf(project, locale)} <span aria-hidden="true">↗</span></a> : nameOf(project, locale)}</h3>
+      <p>{project.summary[locale]}</p>
+      {project.stack.length > 0 && <p class="stack"><span class="sr">{builtWith}: </span>{project.stack.join(', ')}</p>}
+    </li>
+  ))}
+</ul>

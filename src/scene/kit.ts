@@ -12,7 +12,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
- * Every sculpture is cut from the same small set of materials, so fourteen
+ * Every sculpture is cut from the same small set of materials, so
  * unrelated projects read as one collection. Instances are shared: never mutate them.
  */
 export const material = {

@@ -1,11 +1,12 @@
 import { type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { projects } from '../content/projects.ts';
 
-export const featured = projects.filter((p) => p.featured);
-export const fleet = projects.filter((p) => !p.featured);
+export const featured = projects.filter((p) => p.berth === 'own');
+export const fleet = projects.filter((p) => p.berth === 'fleet');
+export const fun = projects.filter((p) => p.berth === 'fun');
 
 /** Stops in page order. The DOM sections carry the same numbers in `data-stop`. */
-export const STOP = { hero: 0, firstProject: 1, fleet: featured.length + 1, about: featured.length + 2, contact: featured.length + 3 } as const;
+export const STOP = { hero: 0, firstProject: 1, fleet: featured.length + 1, fun: featured.length + 2, about: featured.length + 3, contact: featured.length + 4 } as const;
 
 interface View {
   /** Where the visitor's eye rests. */
@@ -34,6 +35,10 @@ export const formation: readonly (readonly [number, number])[] = [
   [-3.2, -5], [0, -5.4], [3.2, -5],
 ];
 
+/** The side projects sit side by side, relative to their anchorage. */
+export const FUN_SCALE = 0.9;
+export const pair: readonly (readonly [number, number])[] = [[-1.55, 0.4], [0.95, -0.2]];
+
 function buildViews(portrait: boolean, heroHalfWidth: number, aspect: number, fov: number): View[] {
   const half = Math.tan((fov * Math.PI) / 360);
   const heroDistance = Math.min(Math.max((heroHalfWidth * (portrait ? 1.12 : 1.16)) / (half * aspect), 9), 34);
@@ -49,6 +54,8 @@ function buildViews(portrait: boolean, heroHalfWidth: number, aspect: number, fo
   });
   views.push(
     { target: anchorage(STOP.fleet).add(new Vector3(0, 0.9, 0)), yaw: -0.1, distance: portrait ? 23 : 19.5, height: portrait ? 5 : 3.3, moon: portrait ? [-3, 9] : [-4.5, 3.4], shift: portrait ? [0, 0.22] : [0.25, -0.04] },
+    // Wide for one stop, so the narrower the screen, the further back the camera stands.
+    { target: anchorage(STOP.fun).add(new Vector3(0, 1.25, 0)), yaw: 0.12, distance: portrait ? Math.max(7.4 / aspect, 13) : Math.max(17.6 / aspect, 9.8), height: portrait ? 1.6 : 0.8, moon: portrait ? [3, 7] : [6.5, 5.6], shift: portrait ? [0, 0.22] : [0.245, 0] },
     { target: anchorage(STOP.about).add(new Vector3(0, 1.4, 0)), yaw: 0.3, distance: 13, height: 1.5, moon: portrait ? [0, 6] : [5, 3.9], shift: portrait ? [0, 0.22] : [0.2, 0] },
     { target: anchorage(STOP.contact).add(new Vector3(0, 1.5, 0)), yaw: -0.08, distance: portrait ? 13 : 9.5, height: 0.7, moon: portrait ? [3, 7] : [-6, 5.4], shift: portrait ? [0.04, -0.12] : [0.2, -0.02] },
   );

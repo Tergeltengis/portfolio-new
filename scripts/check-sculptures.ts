@@ -4,7 +4,7 @@ import { material as kit } from '../src/scene/kit.ts';
 import type { Detail, SculptureFactory } from '../src/scene/types.ts';
 import { projects } from '../src/content/projects.ts';
 import { copy } from '../src/content/copy.ts';
-import { fleet, formation } from '../src/scene/journey.ts';
+import { fleet, formation, fun, pair } from '../src/scene/journey.ts';
 import typeface from '../src/scene/letters.json' with { type: 'json' };
 
 const LIMIT = { halfWidth: 1.7, bottom: -0.9, top: 3.5, minHeight: 1.2, drawCalls: 14, triangles: [10_000, 25_000] } as const;
@@ -66,6 +66,7 @@ async function check(id: string, detail: Detail): Promise<string[]> {
 let failed = 0;
 const fail = (message: string): void => { console.error(`FAIL  ${message}`); failed += 1; };
 if (fleet.length > formation.length) fail(`${fleet.length} fleet projects but ${formation.length} berths in \`formation\` (src/scene/journey.ts)`);
+if (fun.length > pair.length) fail(`${fun.length} side projects but ${pair.length} berths in \`pair\` (src/scene/journey.ts)`);
 for (const { name } of Object.values(copy)) {
   const missing = [...new Set(name.upper)].filter((char) => !(char in typeface.glyphs));
   if (missing.length > 0) fail(`no 3D letters for ${missing.join(' ')}: run npm run build:letters`);

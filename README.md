@@ -38,11 +38,11 @@ Everything in the scene is generated in code. There are no model or texture down
 
 ## Add a project
 
-1. Add an entry to `src/content/projects.ts`. `featured: true` gives it its own stop; otherwise it joins the fleet.
+1. Add an entry to `src/content/projects.ts`. `berth: 'own'` gives it its own stop, `'fleet'` puts it under “Also built” and `'fun'` under “Just for fun”.
 2. Create `src/scene/sculptures/<id>.ts` with a default export of type `SculptureFactory`. Use the shared materials in `src/scene/kit.ts`.
 3. Run `npm run check:sculptures`.
 
-Run that check after any change to the list or to a `featured` flag. The fleet has eight berths in `formation` (`src/scene/journey.ts`), and the check fails if the fleet outgrows them.
+Run that check after any change to the list or to a `berth`. The fleet has eight places in `formation` and the side projects two in `pair` (both in `src/scene/journey.ts`), and the check fails if either group outgrows them.
 
 Old addresses such as `/projects` are redirected in `astro.config.ts`. The blog posts of the previous site are not part of this one, so their addresses show the 404 page.
 

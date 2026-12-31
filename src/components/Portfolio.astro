@@ -1,15 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
 import Mark from './Mark.astro';
+import ProjectList from './ProjectList.astro';
 import { copy, email, social } from '../content/copy.ts';
-import { type Locale, type Project, projects } from '../content/projects.ts';
+import { type Locale, type Project, nameOf, projects } from '../content/projects.ts';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const t = copy[locale];
 const all: readonly Project[] = projects;
-const featured = all.filter((p) => p.featured);
-const fleet = all.filter((p) => !p.featured);
+const featured = all.filter((p) => p.berth === 'own');
+const fleet = all.filter((p) => p.berth === 'fleet');
+const fun = all.filter((p) => p.berth === 'fun');
 const fleetStop = featured.length + 1;
 ---
 <Base locale={locale} t={t}>
@@ -45,10 +47,10 @@ const fleetStop = featured.length + 1;
       <section id={i === 0 ? 'work' : undefined} class="stop" data-stop={i + 1}>
         <article class="hold">
           <div class="panel" data-text>
-            <h2>{project.name}</h2>
+            <h2>{nameOf(project, locale)}</h2>
             <p class="summary">{project.summary[locale]}</p>
             {project.stack.length > 0 && <p class="stack"><span class="sr">{t.builtWith}: </span>{project.stack.join(', ')}</p>}
-            {project.url && <a class="button" href={project.url} target="_blank" rel="noopener">{t.visit} <span class="sr">{project.name}</span><span aria-hidden="true">↗</span></a>}
+            {project.url && <a class="button" href={project.url} target="_blank" rel="noopener">{t.visit} <span class="sr">{nameOf(project, locale)}</span><span aria-hidden="true">↗</span></a>}
           </div>
         </article>
       </section>
@@ -58,19 +60,21 @@ const fleetStop = featured.length + 1;
       <div class="panel" data-text>
         <h2>{t.fleet.title}</h2>
         <p class="summary">{t.fleet.intro}</p>
-        <ul>
-          {fleet.map((project) => (
-            <li data-project={project.id}>
-              <h3>{project.url ? <a href={project.url} target="_blank" rel="noopener">{project.name} <span aria-hidden="true">↗</span></a> : project.name}</h3>
-              <p>{project.summary[locale]}</p>
-              {project.stack.length > 0 && <p class="stack"><span class="sr">{t.builtWith}: </span>{project.stack.join(', ')}</p>}
-            </li>
-          ))}
-        </ul>
+        <ProjectList items={fleet} locale={locale} builtWith={t.builtWith} />
       </div>
     </section>
 
-    <section id="about" class="stop" data-stop={fleetStop + 1}>
+    <section id="fun" class="stop fun" data-stop={fleetStop + 1}>
+      <div class="hold">
+        <div class="panel" data-text>
+          <h2>{t.fun.title}</h2>
+          <p class="summary">{t.fun.intro}</p>
+          <ProjectList items={fun} locale={locale} builtWith={t.builtWith} />
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="stop" data-stop={fleetStop + 2}>
       <div class="hold">
         <div class="panel" data-text>
           <h2>{t.about.title}</h2>
@@ -79,7 +83,7 @@ const fleetStop = featured.length + 1;
       </div>
     </section>
 
-    <section id="contact" class="contact" data-stop={fleetStop + 2}>
+    <section id="contact" class="contact" data-stop={fleetStop + 3}>
       <div class="contact-body" data-text>
         <h2>{t.contact.title}</h2>
         <p class="summary">{t.contact.line}</p>

@@ -113,11 +113,11 @@ main { pointer-events: none; }
 
 .fleet { position: relative; padding: 20svh var(--edge) 34svh; }
 .fleet .panel { width: min(41rem, 45vw); }
-.fleet ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.25rem; width: 100%; margin-top: 0.75rem; }
-.fleet li { display: grid; align-content: start; gap: 0.4rem; padding: 1.15rem 0 1.35rem; border-top: 1px solid var(--rule); font-size: 0.9688rem; line-height: 1.5; transition: border-color 250ms ease; }
-.fleet li[data-on] { border-color: var(--coral); }
-.fleet h3 a { text-decoration: none; }
-.fleet h3 a:hover { color: var(--coral); }
+.list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.25rem; width: 100%; margin-top: 0.75rem; }
+.list li { display: grid; align-content: start; gap: 0.4rem; padding: 1.15rem 0 1.35rem; border-top: 1px solid var(--rule); font-size: 0.9688rem; line-height: 1.5; transition: border-color 250ms ease; }
+.list li[data-on] { border-color: var(--coral); }
+.list h3 a { text-decoration: none; }
+.list h3 a:hover { color: var(--coral); }
 
 .contact { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 17svh var(--edge) 1.5rem; }
 .contact-body { display: grid; justify-items: start; gap: 1.35rem; width: fit-content; }
@@ -143,29 +143,55 @@ footer nav a { padding-block: 0.35rem; }
   .hero::before { content: ''; position: absolute; inset: 58svh 0 0; z-index: -1; pointer-events: none; background: linear-gradient(transparent, rgb(14 14 44 / 0.66) 9rem 75%, transparent); }
   h2 { font-size: clamp(2.9rem, 13.5vw, 5.75rem); }
   .fleet { padding-top: 56svh; }
+  /* Two projects are too many words to pin under their objects, so this stop scrolls like the fleet. */
+  .fun { min-height: 0; }
+  .fun .hold { position: relative; min-height: 0; padding-block: 56svh 34svh; }
 }
 @media (max-width: 60rem) and (min-aspect-ratio: 19 / 20) {
-  .fleet ul { grid-template-columns: 1fr; }
+  .list { grid-template-columns: 1fr; }
+}
+/* Short windows: less air above and below, so that headings stay clear of the bar. */
+@media (max-height: 42rem) and (min-aspect-ratio: 19 / 20) {
+  .hold { padding-block: 4.25rem 1rem; }
 }
 /* Phones on their side. */
 @media (max-height: 30rem) and (min-aspect-ratio: 19 / 20) {
-  h2 { font-size: clamp(2.3rem, 15svh, 4rem); }
-  .hold { padding-block: 4.25rem 1rem; }
+  h2 { font-size: clamp(2.3rem, 11svh, 4rem); }
   .panel { gap: 0.7rem; }
   .summary, .line { font-size: 0.9375rem; line-height: 1.5; }
   .hint { display: none; }
   .contact { padding-top: 5rem; }
+  /* The moon's path runs right behind the opening lines here. */
+  .hero::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(64% 33% at 16% 71%, rgb(14 14 44 / 0.78) 40%, transparent);
+  }
+}
+/* Short screens: words taller than the screen scroll to their end before they pin, so nothing is cut off. */
+@media (max-height: 42rem) {
+  .stop { display: flex; flex-direction: column; justify-content: flex-end; }
+  .hold { top: auto; bottom: 0; }
 }
 @media (max-width: 34rem) {
-  .fleet ul { grid-template-columns: 1fr; }
+  .list { grid-template-columns: 1fr; }
   .bar nav { gap: 0.95rem; font-size: 0.9062rem; }
 }
 @media (max-width: 23rem) {
   .bar nav { gap: 0.6rem; font-size: 0.8125rem; }
 }
-/* Short upright phones: the drag hint would push the role line into the letters. */
+/* Short upright phones, or taller ones with the browser's bars showing: the drag hint would push the role
+   line into the letters, and long text climbs over the object, so it shrinks and brings its own dark water. */
 @media (max-height: 42rem) and (max-aspect-ratio: 19 / 20) {
   .hint { display: none; }
+  .hero::before { inset-block-start: 46svh; }
+  .hold h2 { font-size: clamp(2.3rem, 11vw, 4rem); }
+  .hold .panel { gap: 0.75rem; }
+  .hold .summary { font-size: 0.9688rem; line-height: 1.5; }
+  .hold::before { content: none; }
+  .hold .panel::before {
+    content: ''; position: absolute; inset: -5rem calc(var(--edge) * -1) -6rem; z-index: -1; pointer-events: none;
+    background: linear-gradient(transparent, rgb(7 14 32 / 0.74) 5.5rem calc(100% - 7rem), transparent);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hint { display: none; }

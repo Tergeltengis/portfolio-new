@@ -10,6 +10,7 @@ export interface Copy {
   readonly visit: string;
   readonly builtWith: string;
   readonly fleet: { readonly title: string; readonly intro: string };
+  readonly fun: { readonly title: string; readonly intro: string };
   readonly about: { readonly title: string; readonly body: readonly string[] };
   readonly contact: { readonly title: string; readonly line: string; readonly elsewhere: string };
   readonly drawnWith: string;
@@ -33,6 +34,7 @@ export const copy: Readonly<Record<Locale, Copy>> = {
     visit: 'Visit',
     builtWith: 'Built with',
     fleet: { title: 'Also built', intro: 'From parking payments to ride sharing.' },
+    fun: { title: 'Just for fun', intro: 'Two small worlds, both about Mongolia.' },
     about: {
       title: 'Engineer, and a teacher of engineers',
       body: [
@@ -60,6 +62,7 @@ export const copy: Readonly<Record<Locale, Copy>> = {
     visit: 'Зочлох',
     builtWith: 'Ашигласан технологи',
     fleet: { title: 'Бусад төслүүд', intro: 'Зогсоолын төлбөрөөс хамтын зорчилт хүртэл.' },
+    fun: { title: 'Сонирхлоороо хийсэн', intro: 'Монголын тухай хоёр жижиг ертөнц.' },
     about: {
       title: 'Инженер бөгөөд багш',
       body: [
